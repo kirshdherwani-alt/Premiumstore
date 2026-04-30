@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Daraz Clone | Full Inventory & Ordering</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        :root { --daraz-orange: #f57224; }
+        body { background-color: #f4f4f4; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        
+        /* Navbar Styling */
+        .navbar { background-color: white !important; border-bottom: 3px solid var(--daraz-orange); }
+        .btn-daraz { background-color: var(--daraz-orange); color: white; border: none; }
+        .btn-daraz:hover { background-color: #d45d1a; color: white; }
+        
+        /* Product Card Styling */
+        .product-card { 
+            cursor: pointer; 
+            transition: all 0.3s ease; 
+            border: none; 
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        .product-card:hover { 
+            transform: translateY(-8px); 
+            box-shadow: 0 10px 20px rgba(0,0,0,0.12); 
+        }
+        .card-img-top { height: 180px; object-fit: cover; }
+        .card-title { font-size: 0.9rem; height: 40px; overflow: hidden; }
+        
+        /* Modal & Sidebar Styling */
+        .modal-content { border-radius: 15px; border: none; }
+        #modalProductImg { width: 100%; border-radius: 10px; max-height: 400px; object-fit: contain; }
+        .price-display { color: var(--daraz-orange); font-size: 28px; font-weight: bold; }
+        .badge-cart { background-color: var(--daraz-orange); }
+        
+        .offcanvas-header { background-color: var(--daraz-orange); color: white; }
+        .cart-item { border-bottom: 1px solid #eee; padding: 10px 0; }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar navbar-expand-lg navbar-light sticky-top shadow-sm">
+        <div class="container">
+            <a class="navbar-brand fw-bold" href="#" style="color: var(--daraz-orange);">PremiumStore</a>
+            <div class="input-group mx-lg-5 d-none d-md-flex">
+                <input type="text" class="form-control" placeholder="Search in Daraz...">
+                <button class="btn btn-daraz">Search</button>
+            </div>
+            <div class="ms-auto d-flex align-items-center">
+                <button class="btn btn-outline-secondary position-relative me-3" data-bs-toggle="offcanvas" data-bs-target="#cartSidebar">
+                    Cart 🛒
+                    <span id="cart-count" class="position-absolute top-0 start-100 translate-middle badge rounded-pill badge-cart">0</span>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="py-2 bg-dark text-white text-center">
+        <marquee behavior="scroll" direction="left" scrollamount="10">
+            🔥 FLASH SALE IS LIVE! UP TO 80% OFF ON ALL ITEMS! 🛍️ SHOP NOW BEFORE STOCK ENDS! 🔥
+        </marquee>
+    </div>
+
+    <header class="hero-banner bg-warning">
+        <div class="container py-5 text-center">
+            <h1 class="display-3 fw-bold">MEGA SALE 2026</h1>
+            <p class="fs-4">The Biggest Shopping Festival of the Year</p>
+            <button class="btn btn-warning btn-lg fw-bold">View All Deals</button>
+        </div>
+    </header>
+
+    <div class="container my-5">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h4 class="fw-bold m-0">Flash Sale Items</h4>
+            <span class="text-danger fw-bold">Ending in 04:22:10</span>
+        </div>
+        <div class="row row-cols-2 row-cols-md-4 row-cols-lg-6 g-3" id="main-grid"></div>
+    </div>
+
+    <div class="offcanvas offcanvas-end" tabindex="-1" id="cartSidebar">
+        <div class="offcanvas-header">
+            <h5 class="offcanvas-title fw-bold">My Shopping Cart</h5>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas"></button>
+        </div>
+        <div class="offcanvas-body d-flex flex-column">
+            <div id="cart-items-list" class="flex-grow-1">
+                <p class="text-center text-muted mt-5">Your cart is empty</p>
+            </div>
+            <div class="border-top pt-3">
+                <div class="d-flex justify-content-between fs-5 fw-bold">
+                    <span>Total Bill:</span>
+                    <span class="text-danger">Rs. <span id="cart-total-price">0</span></span>
+                </div>
+                <button class="btn btn-daraz btn-lg w-100 mt-3 py-3" onclick="confirmOrder()">CONFIRM ORDER</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="itemModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content p-3 shadow-lg">
+                <div class="modal-header border-0">
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-md-6 text-center">
+                            <img src="" id="modalProductImg" class="img-fluid mb-3">
+                        </div>
+                        <div class="col-md-6">
+                            <h3 id="modalProductTitle" class="fw-bold"></h3>
+                            <p class="text-muted mb-2">Category: Electronics & Gadgets</p>
+                            <div class="price-display mb-3" id="modalProductPrice"></div>
+                            <hr>
+                            <h6 class="fw-bold">Key Description:</h6>
+                            <p id="modalProductDesc" class="text-secondary small"></p>
+                            
+                            <div class="d-grid gap-2 mt-4">
+                                <button class="btn btn-daraz btn-lg" id="addToCartBtn">Add to Cart</button>
+                                <button class="btn btn-outline-dark" data-bs-dismiss="modal">Close</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer class="bg-white py-4 mt-5 border-top text-center text-muted">
+        <p>&copy; 2026 Premium Store Project Project</p>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        const myItems = [
+            { id: 0, name: "Sony Wireless Headphones", price: 4500, img: "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=500", desc: "Experience premium sound quality with active noise cancellation and 30-hour battery life." },
+            { id: 1, name: "Smart Fitness Watch", price: 3200, img: "https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=500", desc: "Track your heart rate, sleep, and steps. Water-resistant with a crisp OLED touch screen." },
+            { id: 2, name: "Mechanical RGB Keyboard", price: 5500, img: "https://images.unsplash.com/photo-1511467687858-23d96c32e4ae?w=500", desc: "Tactile blue switches for fast typing and custom RGB lighting patterns for gamers." },
+            { id: 3, name: "Leather Travel Bag", price: 2800, img: "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=500", desc: "Handcrafted genuine leather bag with multiple compartments for short trips." },
+            { id: 4, name: "Professional DSLR Camera", price: 95000, img: "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=500", desc: "Capture stunning 4K photos and videos with high-speed autofocus and 24MP sensor." },
+            { id: 5, name: "Ultra-Light Running Shoes", price: 3900, img: "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=500", desc: "Breathable fabric with shock-absorbing soles for professional athletes and daily runners." },
+            { id: 6, name: "Portable Bluetooth Speaker", price: 1800, img: "https://images.unsplash.com/photo-1608156639585-b3a032ef9689?w=500", desc: "Compact design with booming bass. Waterproof rating IPX7, perfect for pool parties." },
+            { id: 7, name: "Gaming Mouse (12000 DPI)", price: 2100, img: "https://images.unsplash.com/photo-1527443224154-c4a3942d3acf?w=500", desc: "Highly precise optical sensor with customizable weights and macro buttons." },
+            { id: 8, name: "Designer Sunglasses", price: 1200, img: "https://images.unsplash.com/photo-1572635196237-14b3f281503f?w=500", desc: "UV400 protection with a stylish lightweight frame for ultimate eye comfort." },
+            { id: 9, name: "Smart Home Security Cam", price: 6400, img: "https://images.unsplash.com/photo-1557324232-b8917d3c3dcb?w=500", desc: "360-degree rotation with night vision and mobile app alerts for 24/7 security." },
+            { id: 10, name: "Electric Coffee Grinder", price: 4200, img: "https://images.unsplash.com/photo-1517668808822-9ebb02f2a0e6?w=500", desc: "Stainless steel blades to grind your coffee beans perfectly in seconds." },
+            { id: 11, name: "4K Action Sports Camera", price: 18500, img: "https://images.unsplash.com/photo-1526170315870-ef68971ef02c?w=500", desc: "Capture your adventures underwater or while biking with 60FPS ultra-smooth video." }
+        ];
+
+        let cart = [];
+
+        function loadProducts() {
+            const grid = document.getElementById('main-grid');
+            myItems.forEach((item, index) => {
+                grid.innerHTML += `
+                    <div class="col">
+                        <div class="card h-100 product-card shadow-sm" onclick="openDetails(${index})">
+                            <img src="${item.img}" class="card-img-top">
+                            <div class="card-body p-2">
+                                <h6 class="card-title mb-1">${item.name}</h6>
+                                <p class="text-danger fw-bold mb-0">Rs. ${item.price.toLocaleString()}</p>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function openDetails(id) {
+            const product = myItems[id];
+            document.getElementById('modalProductTitle').innerText = product.name;
+            document.getElementById('modalProductImg').src = product.img;
+            document.getElementById('modalProductPrice').innerText = "Rs. " + product.price.toLocaleString();
+            document.getElementById('modalProductDesc').innerText = product.desc;
+            
+            // Set the onclick for the "Add to Cart" button inside the modal
+            document.getElementById('addToCartBtn').onclick = () => updateCart(id);
+
+            const myModal = new bootstrap.Modal(document.getElementById('itemModal'));
+            myModal.show();
+        }
+
+        function updateCart(id) {
+            const product = myItems[id];
+            cart.push(product);
+            
+            // Update UI
+            document.getElementById('cart-count').innerText = cart.length;
+            renderCart();
+            
+            // Close modal and show sidebar
+            bootstrap.Modal.getInstance(document.getElementById('itemModal')).hide();
+            const cartSidebar = new bootstrap.Offcanvas(document.getElementById('cartSidebar'));
+            cartSidebar.show();
+        }
+
+        function renderCart() {
+            const list = document.getElementById('cart-items-list');
+            const totalDisplay = document.getElementById('cart-total-price');
+            let total = 0;
+
+            if (cart.length === 0) {
+                list.innerHTML = '<p class="text-center text-muted mt-5">Your cart is empty</p>';
+                totalDisplay.innerText = "0";
+                return;
+            }
+
+            list.innerHTML = "";
+            cart.forEach((item, index) => {
+                total += item.price;
+                list.innerHTML += `
+                    <div class="cart-item d-flex justify-content-between align-items-center">
+                        <div>
+                            <p class="mb-0 fw-bold small">${item.name}</p>
+                            <p class="mb-0 text-danger small">Rs. ${item.price.toLocaleString()}</p>
+                        </div>
+                        <button class="btn btn-sm text-muted" onclick="removeItem(${index})">✕</button>
+                    </div>
+                `;
+            });
+            totalDisplay.innerText = total.toLocaleString();
+        }
+
+        function removeItem(index) {
+            cart.splice(index, 1);
+            document.getElementById('cart-count').innerText = cart.length;
+            renderCart();
+        }
+
+        function confirmOrder() {
+            if (cart.length === 0) {
+                alert("Your cart is empty!");
+                return;
+            }
+            alert(`🎉 Order Success!\nYour total bill is Rs. ${document.getElementById('cart-total-price').innerText}.\nThank you for shopping at Daraz Clone!`);
+            cart = [];
+            renderCart();
+            document.getElementById('cart-count').innerText = "0";
+            bootstrap.Offcanvas.getInstance(document.getElementById('cartSidebar')).hide();
+        }
+
+        loadProducts();
+    </script>
+</body>
+</html>
